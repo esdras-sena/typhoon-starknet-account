@@ -8,7 +8,7 @@
 
 import { Provider, Contract, shortString } from 'starknet';
 
-const RPC_URL = 'https://rpc.starknet.lava.build:443';
+import { resolveRpcUrl } from './_rpc.js';
 
 function extractFunctions(abi) {
   const funcs = [];
@@ -63,9 +63,10 @@ function calculateSimilarity(action, funcName) {
         score += 15;
         matchedTokens++;
       } else {
-        // Check for common substrings
+        // Check for common substrings (bounded)
         const minLen = Math.min(at.length, ft.length);
-        for (let len = 3; len <= minLen; len++) {
+        const maxSubstringLen = Math.min(5, minLen);
+        for (let len = 3; len <= maxSubstringLen; len++) {
           for (let i = 0; i <= at.length - len; i++) {
             const sub = at.substring(i, i + len);
             if (ft.includes(sub)) {
@@ -73,6 +74,7 @@ function calculateSimilarity(action, funcName) {
               break;
             }
           }
+          if (score >= 120) break;
         }
       }
     }
@@ -136,6 +138,15 @@ function serialize(v, decodeStrings = false) {
   return v;
 }
 
+function isUint256LikeOutput(functionAbi) {
+  const outputs = functionAbi?.outputs || [];
+  if (!Array.isArray(outputs) || outputs.length === 0) return false;
+  return outputs.some((out) => {
+    const t = String(out?.type || out?.name || '').toLowerCase();
+    return t.includes('uint256') || t.includes('u256') || t.includes('core::integer::u256');
+  });
+}
+
 async function main() {
   const rawInput = process.argv[2];
   
@@ -162,7 +173,8 @@ async function main() {
     process.exit(1);
   }
   
-  const provider = new Provider({ nodeUrl: RPC_URL });
+  const rpcUrl = resolveRpcUrl();
+  const provider = new Provider({ nodeUrl: rpcUrl });
   
   // Fetch ABI from blockchain
   let abi;
@@ -226,7 +238,7 @@ async function main() {
       });
       rawResult = Array.isArray(r) ? r : (r?.result || null);
       
-      if (rawResult && Array.isArray(rawResult) && rawResult.length === 2) {
+      if (rawResult && Array.isArray(rawResult) && rawResult.length === 2 && isUint256LikeOutput(matchedFunction)) {
         const low = BigInt(rawResult[0]);
         const high = BigInt(rawResult[1]);
         uint256 = {

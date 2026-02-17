@@ -61,17 +61,7 @@
     "type": "DEX",
     "description": "Sithswap AMM"
   },
-  "Starkbook": {
-    "addresses": [
-      {
-        "address": "0x0000000000000000000000000000000000000000000000000000000000000000",
-        "name": "Core"
-      }
-    ],
-    "network": "mainnet",
-    "type": "Marketplace",
-    "description": "Starkbook marketplace"
-  },
+  
   "LootSurvivor": {
     "addresses": [
       {

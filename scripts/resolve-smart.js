@@ -21,7 +21,7 @@ import nlp from 'compromise';
 import { fetchTokens } from '@avnu/avnu-sdk';
 import { findCanonicalAction, ALL_SYNONYMS } from './synonyms.js';
 
-const RPC_URL = 'https://rpc.starknet.lava.build:443';
+import { resolveRpcUrl } from './_rpc.js';
 
 // ============ LOOT SURVIVOR LATEST ADVENTURER (LOCAL UX STATE) ============
 // We intentionally do NOT scan chain/indexers for "latest adventurer".
@@ -1145,7 +1145,8 @@ async function main() {
     };
     
     // Build execution plan based on operationType
-    const provider = new Provider({ nodeUrl: RPC_URL });
+    const rpcUrl = resolveRpcUrl();
+    const provider = new Provider({ nodeUrl: rpcUrl });
 
     if (operationType === "AVNU_SWAP") {
       const swapOp = operations[0];
@@ -1200,7 +1201,8 @@ async function main() {
         } catch {
           // Retry once with a fresh provider (some RPC hiccups manifest as stuck provider instances)
           try {
-            const p2 = new Provider({ nodeUrl: RPC_URL });
+            const rpcUrl = resolveRpcUrl();
+            const p2 = new Provider({ nodeUrl: rpcUrl });
             const resp2 = await p2.getClassAt(addr);
             a = resp2?.abi || [];
           } catch {
@@ -1886,7 +1888,8 @@ async function main() {
     total: account.total
   };
   
-  const provider = new Provider({ nodeUrl: RPC_URL });
+  const rpcUrl = resolveRpcUrl();
+  const provider = new Provider({ nodeUrl: rpcUrl });
   
   // Step 1.5: Fetch AVNU tokens before parsing
   result.orchestration.push({ step: 1.5, name: "Fetch AVNU Tokens" });
